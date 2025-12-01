@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Gestor de Modo Carrera</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- HEADER -->
+  <header class="topbar">
+    <div>
+      <h1>Modo Carrera</h1>
+      <p class="topbar-sub">Gestor para tu club</p>
+    </div>
+    <div class="club-mini">
+      <span id="club-name-mini">Sin club</span>
+      <span id="club-budget-mini">€0</span>
+    </div>
+  </header>
+
+  <!-- NAV -->
+  <nav class="topnav">
+    <button class="nav-btn active" data-screen="club">Club</button>
+    <button class="nav-btn" data-screen="squad">Plantilla</button>
+    <button class="nav-btn" data-screen="transfers">Transferencias</button>
+    <button class="nav-btn" data-screen="seasons">Temporadas</button>
+    <button class="nav-btn" data-screen="options">Opciones</button>
+  </nav>
+
+  <main class="container">
+
+    <!-- SCREEN: CLUB -->
+    <section class="card screen screen-active" data-screen="club">
+      <h2>Club</h2>
+      <p class="card-desc">
+        Configurá el nombre del club y el presupuesto inicial para tu modo carrera.
+      </p>
+
+      <form id="club-form" class="form-grid form-inline">
+        <label>
+          Nombre del club
+          <input type="text" id="club-name-input" placeholder="Ej: Portsmouth FC" required />
+        </label>
+
+        <label>
+          Presupuesto inicial (€)
+          <input type="number" id="club-initial-budget-input" min="0" step="50000" required />
+        </label>
+
+        <button type="submit">Guardar club</button>
+      </form>
+
+      <div class="stats">
+        <div class="stat-item">
+          <span class="stat-label">Presupuesto inicial</span>
+          <span class="stat-value" id="stat-initial-budget">€0</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">Presupuesto actual</span>
+          <span class="stat-value" id="stat-current-budget">€0</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">Jugadores en plantilla</span>
+          <span class="stat-value" id="stat-players-count">0</span>
+        </div>
+      </div>
+            <div class="stats stats-secondary">
+        <div class="stat-item stat-item-alt">
+          <span class="stat-label">Total gastado en fichajes</span>
+          <span class="stat-value" id="stat-total-buys">€0</span>
+        </div>
+        <div class="stat-item stat-item-alt">
+          <span class="stat-label">Ingresos (ventas + premios)</span>
+          <span class="stat-value" id="stat-total-income">€0</span>
+        </div>
+        <div class="stat-item stat-item-alt">
+          <span class="stat-label">Balance de transferencias</span>
+          <span class="stat-value" id="stat-transfer-balance">€0</span>
+        </div>
+        <div class="stat-item stat-item-alt">
+          <span class="stat-label">Movimientos totales</span>
+          <span class="stat-value" id="stat-transfer-count">0</span>
+        </div>
+      </div>
+
+      <!-- Gráfico resumen -->
+      <div class="chart-card">
+        <div class="chart-card-header">
+          <span class="chart-title">Resumen económico</span>
+          <span class="chart-subtitle">Fichajes, ventas y premios</span>
+        </div>
+        <canvas id="summary-chart" height="180"></canvas>
+      </div>
+    </section>
+
+    <!-- SCREEN: PLANTILLA -->
+    <section class="card screen" data-screen="squad">
+      <h2>Plantilla</h2>
+      <p class="card-desc">
+        Cargá los jugadores iniciales o revisá tu plantilla actual.
+      </p>
+
+      <button id="manual-player-toggle" class="secondary-btn">
+        Agregar jugador inicial
+      </button>
+
+      <form id="manual-player-form" class="form-grid form-inline hidden">
+        <label>
+          Nombre
+          <input type="text" id="manual-player-name-input" required />
+        </label>
+        <label>
+          Posición
+          <input type="text" id="manual-player-position-input" placeholder="DC, MC, POR..." required />
+        </label>
+        <label>
+          Edad
+          <input type="number" id="manual-player-age-input" min="15" max="45" />
+        </label>
+        <label>
+          Valor mercado (€)
+          <input type="number" id="manual-player-value-input" min="0" step="50000" />
+        </label>
+        <label>
+          Salario semanal (€)
+          <input type="number" id="manual-player-wage-input" min="0" step="1000" />
+        </label>
+
+        <button type="submit">Agregar a plantilla</button>
+      </form>
+
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Nombre</th>
+              <th>Pos.</th>
+              <th>Edad</th>
+              <th>Valor</th>
+              <th>Salario</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="players-tbody">
+            <!-- dinámico -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- SCREEN: TRANSFERENCIAS -->
+    <section class="card screen" data-screen="transfers">
+      <h2>Transferencias</h2>
+      <p class="card-desc">
+        Compras restan del presupuesto, ventas suman.
+      </p>
+
+      <form id="transfer-form" class="form-grid form-inline">
+        <label>
+          Tipo
+          <select id="transfer-type-input" required>
+            <option value="BUY">Compra</option>
+            <option value="SELL">Venta</option>
+          </select>
+        </label>
+
+        <!-- COMPRA -->
+        <div id="buy-fields" class="transfer-subform">
+          <label>
+            Nombre jugador
+            <input type="text" id="buy-name-input" placeholder="Ej: Haaland" />
+          </label>
+          <label>
+            Posición
+            <input type="text" id="buy-position-input" placeholder="DC, MC, POR..." />
+          </label>
+          <label>
+            Edad
+            <input type="number" id="buy-age-input" min="15" max="45" />
+          </label>
+          <label>
+            Valor mercado (€)
+            <input type="number" id="buy-value-input" min="0" step="50000" />
+          </label>
+          <label>
+            Salario semanal (€)
+            <input type="number" id="buy-wage-input" min="0" step="1000" />
+          </label>
+        </div>
+
+        <!-- VENTA -->
+        <div id="sell-fields" class="transfer-subform hidden">
+          <label>
+            Jugador a vender
+            <select id="sell-player-select"></select>
+          </label>
+        </div>
+
+        <!-- COMÚN -->
+        <label>
+          Precio operación (€)
+          <input type="number" id="transfer-fee-input" min="0" step="50000" required />
+        </label>
+        <label>
+          Fecha
+          <input type="date" id="transfer-date-input" />
+        </label>
+        <button type="submit">Guardar transferencia</button>
+      </form>
+
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Fecha</th>
+              <th>Tipo</th>
+              <th>Jugador</th>
+              <th>Precio</th>
+            </tr>
+          </thead>
+          <tbody id="transfers-tbody">
+            <!-- dinámico -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- SCREEN: TEMPORADAS -->
+    <section class="card screen" data-screen="seasons">
+      <h2>Temporadas</h2>
+      <p class="card-desc">
+        Registrá resultados y sumá premios al presupuesto.
+      </p>
+
+      <form id="season-form" class="form-grid form-inline">
+        <label>
+          Temporada
+          <input type="number" id="season-number-input" min="1" value="1" required />
+        </label>
+        <label>
+          Resultado
+          <input type="text" id="season-result-input" placeholder="Campeón, 4to, etc." required />
+        </label>
+        <label>
+          Premio (€)
+          <input type="number" id="season-prize-input" min="0" step="500000" required />
+        </label>
+
+        <button type="submit">Registrar premio</button>
+      </form>
+
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Temp.</th>
+              <th>Resultado</th>
+              <th>Premio</th>
+            </tr>
+          </thead>
+          <tbody id="seasons-tbody">
+            <!-- dinámico -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- SCREEN: OPCIONES -->
+    <section class="card screen" data-screen="options">
+      <h2>Opciones</h2>
+      <p class="card-desc">
+        Guardá tu partida o importala en otro dispositivo
+      </p>
+
+      <div class="save-buttons">
+        <button id="export-btn">Exportar partida (.json)</button>
+
+        <label class="file-input-label">
+          Importar partida
+          <input type="file" id="import-input" accept="application/json" />
+        </label>
+
+        <button id="reset-btn" class="danger-btn">
+          Borrar todo
+        </button>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="footer">
+    <small>Modo carrera</small>
+  </footer>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
